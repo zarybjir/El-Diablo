@@ -40,8 +40,8 @@ Texty ve hře jsou česky, v neutrálním tónu (bez vykřičníků, žertů a o
 3. **Žádné pluginy, addony ani C#.** Projekt musí jít otevřít v čistém Godotu 4.3.
 4. **Nečti celé velké soubory.** Grepni název funkce a čti jen okolí (Read s offset/limit).
 5. **Nikdy nečti** `.godot/` (cache editoru), `gfx/`, `sounds/` ani soubory `*.import`.
-6. **Čísla laď na jednom místě.** Statistiky nepřátel jsou v `Enemy.setup`, postavy v konstantách
-   `Player`, škálování pater v `main.gd` / `dungeon.gd`. Až jich přibude, přesuň je do
+6. **Čísla laď na jednom místě.** Statistiky postav a jejich střel jsou v `scripts/data.gd`, nepřátel
+   v `Enemy.setup`, škálování pater v `main.gd` / `dungeon.gd`. Až jich přibude, přesuň je do
    `scripts/data.gd` – úprava obtížnosti nemá vyžadovat zásah do logiky.
 7. Když zadání jde udělat jednodušeji, než bylo popsáno, řekni to dřív, než začneš psát.
 
@@ -65,21 +65,27 @@ Scéna je jedna (`scenes/main.tscn`) a všechny uzly se vytvářejí v kódu. Ka
   směru vstupu (`screen_dir_to_world`), hloubka kreslení (`depth`), kreslení postavy a stínu.
 - `scripts/iso_visual.gd` – `IsoVisual`: vizuál objektu, každý snímek přepočítá pozici a `z_index`.
 - `scripts/dungeon.gd` – `Dungeon`: mřížka (`grid`, `WALL`/`FLOOR`), místnosti (`rooms`, první je
-  start, poslední má schodiště), chodby, kolize zdí (sloučené řádky v jednom `StaticBody2D`),
+  start; schodiště a Kolos v místnosti nejdál od startu, viz `main._new_floor`), chodby, kolize zdí (sloučené řádky v jednom `StaticBody2D`),
   `is_wall_at`, `has_line_of_sight`. Kreslí podlahu (kosočtverce) a zdi jako bloky po diagonálách
   (`TileLayer`, `z_index` podle `x + y`); zdi před postavou (`focus`) zprůhlední.
-- `scripts/player.gd` – `Player`: pohyb, útok v oblouku ke kurzoru, kritické zásahy, úskok,
-  lektvary, zkušenosti a úrovně, signál `died`.
+- `scripts/data.gd` – `Data`: postavy (`CLASSES`, `CLASS_ORDER`) a parametry jejich střel.
+- `scripts/class_select.gd` – `ClassSelect`: výběr postavy; hra je do výběru pozastavená
+  (`main.start_game`). Po smrti se scéna načte znovu a výběr se ukáže s předvolbou `last_choice`.
+- `scripts/player.gd` – `Player`: postava podle `Data.CLASSES` (`apply_class`), pohyb, útok
+  (`melee` oblouk / `fireball` / `arrow`), kritické zásahy, úskok, lektvary, zkušenosti a úrovně,
+  signál `died`. `draw_hero` kreslí postavu ve hře i ve výběru.
 - `scripts/enemy.gd` – `Enemy`: druhy `ghoul`, `spitter`, `brute` (statistiky v `setup`), AI
   (aggro, přiblížení / odstup / úkrok), útok, odhození, signál `died`.
-- `scripts/projectile.gd` – `Projectile`: střela nepřítele, kontrola zdi a zásahu hráče.
+- `scripts/projectile.gd` – `Projectile`: střely nepřátel (`spit`) i postav (`friendly`: ohnivá
+  koule s výbuchem `splash`, šíp s průstřelem `pierce`); `scripts/burst.gd` – efekt výbuchu.
 - `scripts/pickup.gd` – `Pickup`: zlato a lektvar, přitahování k hráči.
 - `scripts/touch_controls.gd` – `TouchControls`: joystick a tlačítka na dotykové obrazovce, převádí
   dotyky na stejné akce jako klávesnice; při dotyku zapne `Player.auto_aim`.
 - `scripts/stairs.gd` – `Stairs`; `scripts/hud.gd` – `Hud`; `scripts/floating_text.gd` – `FloatingText`.
 - `tests/smoke.gd` – automatický test herní smyčky.
 
-Nový druh nepřítele = nová větev v `Enemy.setup` a případně v AI, ne nová třída, dokud se chování
+Nová postava = záznam v `Data.CLASSES` + `CLASS_ORDER`, případně nový druh útoku v `Player._attack`
+a vzhled v `Player.draw_hero`. Nový druh nepřítele = nová větev v `Enemy.setup` a případně v AI, ne nová třída, dokud se chování
 neliší zásadně. Nové předměty = rozšíření `Pickup.kind` a `Player.collect`.
 
 Souřadnice světa: x a y v rovině mapy, jednotky **pixely**, dlaždice 32 px (`Dungeon.TILE`).

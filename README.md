@@ -16,12 +16,25 @@ na nejbližšího nepřítele.
 2. V Godotu zvol **Import** a vyber soubor `project.godot`.
 3. Spusť klávesou **F5**.
 
+## Postavy
+
+Na začátku každé hry se vybírá jedna ze tří postav (klávesy 1–3, myš nebo klepnutí):
+
+| Postava | Zbraň | Styl |
+| --- | --- | --- |
+| Válečník | meč | útok na blízko v oblouku, nejvíc zdraví |
+| Čaroděj | ohnivá koule | výbuch zasáhne všechny v okolí, nejméně zdraví |
+| Amazonka | luk | rychlé šípy, každý prostřelí až dva nepřátele, nejrychlejší pohyb |
+
+Statistiky postav jsou v `scripts/data.gd`.
+
 ## Ovládání
 
 | Akce | Klávesa |
 | --- | --- |
 | Pohyb (ve směru obrazovky) | WASD / šipky |
 | Útok (směrem ke kurzoru) | levé tlačítko myši |
+| Počítadlo fps | F3 |
 | Úskok | mezerník |
 | Lektvar | Q |
 | Nová hra po smrti | R / klepnutí |
@@ -47,9 +60,12 @@ scripts/main.gd         herní smyčka, patra, spawn, loot
 scripts/iso.gd          izometrická projekce
 scripts/iso_visual.gd   vykreslení objektu v izometrii
 scripts/dungeon.gd      generátor dungeonu, kolize a kreslení zdí
+scripts/data.gd         statistiky postav a střel
+scripts/class_select.gd výběr postavy
 scripts/player.gd       postava hráče
 scripts/enemy.gd        nepřátelé a jejich AI
-scripts/projectile.gd   střely
+scripts/projectile.gd   střely (nepřátel i postav)
+scripts/burst.gd        efekt výbuchu
 scripts/pickup.gd       předměty na zemi
 scripts/stairs.gd       schodiště
 scripts/hud.gd          rozhraní

@@ -55,6 +55,18 @@ func _ready() -> void:
 	dungeon.focus = player
 	_new_floor()
 
+	# Hra čeká na výběr postavy.
+	get_tree().paused = true
+	var select := ClassSelect.new()
+	select.chosen.connect(start_game)
+	layer.add_child(select)
+
+
+func start_game(class_id: String) -> void:
+	player.apply_class(class_id)
+	get_tree().paused = false
+	show_message("Patro %d" % depth, 2.0)
+
 
 func _process(delta: float) -> void:
 	_message_time = maxf(_message_time - delta, 0.0)
@@ -79,7 +91,12 @@ func _new_floor() -> void:
 	player.visual.sync()
 	camera.reset_smoothing()
 
-	var last: Rect2i = dungeon.rooms[dungeon.rooms.size() - 1]
+	# Schodiště (a jeho strážce) v místnosti nejdál od startu.
+	var last: Rect2i = dungeon.rooms[1]
+	for r in dungeon.rooms:
+		if dungeon.room_center(r).distance_to(player.global_position) \
+				> dungeon.room_center(last).distance_to(player.global_position):
+			last = r
 	stairs.position = dungeon.room_center(last)
 	stairs.active = false
 

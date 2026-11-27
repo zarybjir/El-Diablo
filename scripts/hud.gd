@@ -35,7 +35,7 @@ func _draw() -> void:
 		Color(0.75, 0.15, 0.15), "%d / %d" % [player.hp, player.max_hp])
 	_bar(Vector2(20, 48), Vector2(260, 10), float(player.xp) / player.xp_to_next,
 		Color(0.85, 0.7, 0.2), "")
-	draw_string(font, Vector2(20, 82), "Úroveň %d    Poškození %d" % [player.level, player.damage],
+	draw_string(font, Vector2(20, 82), "%s, úroveň %d    Poškození %d" % [Data.CLASSES[player.cls].name, player.level, player.damage],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, white)
 	draw_string(font, Vector2(20, 104), "Zlato %d    Lektvary %d/%d [Q]" % [player.gold, player.potions, Player.MAX_POTIONS],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, white)
