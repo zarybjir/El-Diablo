@@ -140,7 +140,8 @@ func _build_collision() -> void:
 # ---------- izometrické vykreslení ----------
 
 const WALL_HEIGHT := 40.0
-const SEE_THROUGH_RADIUS := 110.0
+## Okraj kolem postavy (polovina šířky, přesah nad hlavou), ve kterém zeď zprůhlední.
+const SEE_THROUGH_MARGIN := Vector2(16, 6)
 
 
 func _build_visuals() -> void:
@@ -168,39 +169,55 @@ func _build_visuals() -> void:
 		add_child(strip)
 
 
+# Podlaha i zdi se skládají do jednoho pole trojúhelníků na vrstvu = jedno volání kreslení.
+# Samostatné polygony po dlaždicích (tisíce volání) se ve WebGL sekaly.
+
 func _draw_floor(ci: CanvasItem) -> void:
+	var batch := TriBatch.new()
 	for y in height:
 		for x in width:
-			if not _is_floor(x, y):
-				continue
-			var c := Color(0.24, 0.205, 0.18) if (x + y) % 2 == 0 else Color(0.215, 0.185, 0.165)
-			ci.draw_colored_polygon(_diamond(x, y, 0.0), c)
+			if _is_floor(x, y):
+				var c := Color(0.24, 0.205, 0.18) if (x + y) % 2 == 0 else Color(0.215, 0.185, 0.165)
+				batch.quad(_diamond(x, y, 0.0), c)
+	batch.flush(ci)
 
 
-## Zeď před postavou a blízko ní se kreslí poloprůhledně.
+func _draw_walls(ci: CanvasItem, tiles: Array) -> void:
+	var batch := TriBatch.new()
+	var edges := PackedVector2Array()
+	var edge_colors := PackedColorArray()
+	var up := Vector2(0, -WALL_HEIGHT)
+	for t: Vector2i in tiles:
+		var a := _wall_alpha(t)
+		var e := Iso.to_screen(Vector2(t.x + 1, t.y) * TILE)
+		var s := Iso.to_screen(Vector2(t.x + 1, t.y + 1) * TILE)
+		var w := Iso.to_screen(Vector2(t.x, t.y + 1) * TILE)
+		batch.quad(PackedVector2Array([w, s, s + up, w + up]), Color(0.3, 0.25, 0.22, a))
+		batch.quad(PackedVector2Array([s, e, e + up, s + up]), Color(0.22, 0.18, 0.16, a))
+		var top := _diamond(t.x, t.y, WALL_HEIGHT)
+		batch.quad(top, Color(0.42, 0.36, 0.32, a))
+		var edge := Color(0.5, 0.44, 0.39, a)
+		for k in 4:
+			edges.append(top[k])
+			edges.append(top[(k + 1) % 4])
+			edge_colors.append(edge)
+	batch.flush(ci)
+	ci.draw_multiline_colors(edges, edge_colors, 1.0)
+
+
+## Zeď se kreslí poloprůhledně, jen když je před postavou a na obrazovce ji překrývá.
 func _wall_alpha(t: Vector2i) -> float:
 	if focus == null:
 		return 1.0
 	var f := focus.global_position / TILE
 	if t.x + t.y + 1 <= f.x + f.y:
 		return 1.0
-	var center := Iso.to_screen((Vector2(t) + Vector2(0.5, 0.5)) * TILE) + Vector2(0, -WALL_HEIGHT * 0.5)
-	var body := Iso.to_screen(focus.global_position) + Vector2(0, -20)
-	return 0.3 if center.distance_to(body) < SEE_THROUGH_RADIUS else 1.0
-
-
-func _draw_wall(ci: CanvasItem, t: Vector2i) -> void:
-	var a := _wall_alpha(t)
-	var up := Vector2(0, -WALL_HEIGHT)
-	var e := Iso.to_screen(Vector2(t.x + 1, t.y) * TILE)
-	var s := Iso.to_screen(Vector2(t.x + 1, t.y + 1) * TILE)
-	var w := Iso.to_screen(Vector2(t.x, t.y + 1) * TILE)
-	ci.draw_colored_polygon(PackedVector2Array([w, s, s + up, w + up]), Color(0.3, 0.25, 0.22, a))
-	ci.draw_colored_polygon(PackedVector2Array([s, e, e + up, s + up]), Color(0.22, 0.18, 0.16, a))
-	var top := _diamond(t.x, t.y, WALL_HEIGHT)
-	ci.draw_colored_polygon(top, Color(0.42, 0.36, 0.32, a))
-	top.append(top[0])
-	ci.draw_polyline(top, Color(0.5, 0.44, 0.39, a), 1.0)
+	var c := Iso.to_screen((Vector2(t) + Vector2(0.5, 0.5)) * TILE)
+	var block := Rect2(c.x - TILE, c.y - TILE * 0.5 - WALL_HEIGHT, TILE * 2.0, TILE + WALL_HEIGHT)
+	var feet := Iso.to_screen(focus.global_position)
+	var body := Rect2(feet.x - SEE_THROUGH_MARGIN.x, feet.y - Player.BODY_H - SEE_THROUGH_MARGIN.y,
+		SEE_THROUGH_MARGIN.x * 2.0, Player.BODY_H + SEE_THROUGH_MARGIN.y)
+	return 0.3 if block.intersects(body) else 1.0
 
 
 func _diamond(x: int, y: int, h: float) -> PackedVector2Array:
@@ -233,5 +250,22 @@ class TileLayer extends Node2D:
 		if walls.is_empty():
 			dungeon._draw_floor(self)
 		else:
-			for t in walls:
-				dungeon._draw_wall(self, t)
+			dungeon._draw_walls(self, walls)
+
+
+## Sada trojúhelníků s barvami vrcholů, odeslaná najednou.
+class TriBatch:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+
+	func quad(q: PackedVector2Array, c: Color) -> void:
+		var base := points.size()
+		points.append_array(q)
+		for k in 4:
+			colors.append(c)
+		indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+
+	func flush(ci: CanvasItem) -> void:
+		if not indices.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), indices, points, colors)

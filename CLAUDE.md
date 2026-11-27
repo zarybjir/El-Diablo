@@ -105,6 +105,12 @@ se souřadnicemi obrazovky.
   art nebo kreslené – jeden styl pro celou hru), zvuky do `sounds/` (OGG).
 - Silueta hráče, nepřítele, střely a předmětu se nesmí plést – každý druh má jinou barvu i tvar.
 - Podlaha se kreslí jen po vygenerování; pásy zdí jen ty blízko před postavou (průhlednost).
+- **Výkon na webu hlídá počet volání kreslení, ne GDScript.** Opakované tvary (dlaždice, zdi)
+  skládej do jednoho pole trojúhelníků (`Dungeon.TriBatch` → `canvas_item_add_triangle_array`),
+  ne `draw_colored_polygon` po kusech – tisíce samostatných polygonů ve WebGL sekaly hru.
+- `IsoVisual` dopočítává pozici mezi fyzikálními kroky (displeje 90–120 Hz). Teleport objektu =
+  zavolat `visual.sync()`, jinak se vizuál „přiklouže“.
+- Počítadlo fps: F3, na webu parametr `?fps` v adrese (vypisuje i do konzole prohlížeče).
 - Rozlišení 1280×720, `stretch mode = canvas_items`, kamera (dítě vizuálu hráče) se zoomem 1,15. Cíl 60 fps i na Steam Decku.
 
 ## Ovládání

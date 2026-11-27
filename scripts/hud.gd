@@ -4,14 +4,24 @@ class_name Hud
 
 var main: Node
 var player: Player
+## Počítadlo snímků (F3, na webu i parametr ?fps v adrese).
+var show_fps := false
+var _fps_log := 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if OS.has_feature("web"):
+		show_fps = str(JavaScriptBridge.eval("location.search")).contains("fps")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	queue_redraw()
+	if show_fps:
+		_fps_log += delta
+		if _fps_log >= 2.0:
+			_fps_log = 0.0
+			print("fps %d" % Engine.get_frames_per_second())
 
 
 func _draw() -> void:
@@ -33,6 +43,9 @@ func _draw() -> void:
 	var dash_ready := 1.0 - player.dash_cooldown_left / Player.DASH_COOLDOWN
 	_bar(Vector2(20, 114), Vector2(120, 6), dash_ready, Color(0.4, 0.7, 1.0), "")
 
+	if show_fps:
+		draw_string(font, Vector2(vs.x - 260, 82), "%d fps" % Engine.get_frames_per_second(),
+			HORIZONTAL_ALIGNMENT_RIGHT, 240, 14, Color(white, 0.7))
 	draw_string(font, Vector2(vs.x - 260, 34), "Patro %d" % main.depth,
 		HORIZONTAL_ALIGNMENT_RIGHT, 240, 20, white)
 	draw_string(font, Vector2(vs.x - 260, 58), "Zbývající nepřátelé: %d" % main.enemies_left,

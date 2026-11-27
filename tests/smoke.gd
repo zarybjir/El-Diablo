@@ -36,6 +36,15 @@ func _initialize() -> void:
 		"W (nahoru na obrazovce) vede ve světě na severozápad")
 	_check(Iso.depth(Vector2(0, 64)) > Iso.depth(Vector2(0, 0)), "bližší objekt se kreslí později")
 
+	# ---------- průhledné zdi ----------
+	var saved_pos := p.global_position
+	p.global_position = Vector2(10.5, 10.5) * Dungeon.TILE
+	_check(d._wall_alpha(Vector2i(11, 11)) < 1.0, "zeď těsně před postavou zprůhlední")
+	_check(d._wall_alpha(Vector2i(14, 14)) == 1.0, "vzdálenější zeď před postavou zůstane plná")
+	_check(d._wall_alpha(Vector2i(15, 7)) == 1.0, "zeď vedle postavy zůstane plná")
+	_check(d._wall_alpha(Vector2i(9, 9)) == 1.0, "zeď za postavou zůstane plná")
+	p.global_position = saved_pos
+
 	# ---------- poškození ----------
 	var e: Enemy = get_nodes_in_group("enemies")[0]
 	var hp0 := e.hp

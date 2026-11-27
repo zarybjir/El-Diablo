@@ -58,6 +58,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_message_time = maxf(_message_time - delta, 0.0)
+	if Input.is_action_just_pressed("toggle_fps"):
+		hud.show_fps = not hud.show_fps
 	if player.dead:
 		if Input.is_action_just_pressed("restart"):
 			get_tree().reload_current_scene()
@@ -177,6 +179,7 @@ func _setup_input() -> void:
 		"dash": [KEY_SPACE],
 		"potion": [KEY_Q],
 		"restart": [KEY_R],
+		"toggle_fps": [KEY_F3],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

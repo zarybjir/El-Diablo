@@ -21,14 +21,32 @@ static func attach(owner_node: Node2D, draw_method: StringName = &"draw_visual",
 	return v
 
 
+## Pozice se počítá ve fyzikálním kroku (60×/s), kreslí se ale při každém snímku displeje
+## (často 90–120 Hz). Vizuál proto plynule dopočítává pozici mezi dvěma kroky.
+var _prev := Vector2.ZERO
+var _curr := Vector2.ZERO
+
+
+## Okamžitý přesun bez dopočítávání (vytvoření, teleport na nové patro).
 func sync() -> void:
-	position = Iso.to_screen(target.global_position)
+	_curr = target.global_position
+	_prev = _curr
+	_apply(_curr)
+
+
+func _apply(world: Vector2) -> void:
+	position = Iso.to_screen(world)
 	if not fixed_z:
-		z_index = Iso.depth(target.global_position)
+		z_index = Iso.depth(world)
+
+
+func _physics_process(_delta: float) -> void:
+	_prev = _curr
+	_curr = target.global_position
 
 
 func _process(_delta: float) -> void:
-	sync()
+	_apply(_prev.lerp(_curr, Engine.get_physics_interpolation_fraction()))
 	queue_redraw()
 
 
