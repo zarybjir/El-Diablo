@@ -1,6 +1,6 @@
 # El Diablo – pokyny pro Claude
 
-Akční RPG s pohledem shora ve 2D (Godot 4.3, GDScript). Postava prochází procedurálně generovanými
+Akční RPG v izometrickém pohledu (2D, Godot 4.3, GDScript). Postava prochází procedurálně generovanými
 patry dungeonu, bojuje, sbírá loot a získává úrovně. Bez externích pluginů a bez .NET.
 Cíl: PC (Windows, Linux) a Steam Deck – ovládání myší s klávesnicí i gamepadem.
 
@@ -47,6 +47,13 @@ Texty ve hře jsou česky, v neutrálním tónu (bez vykřičníků, žertů a o
 
 ## Struktura
 
+**Logika a vykreslování jsou oddělené.** Hra počítá na rovné mapě shora („svět“): pozice, kolize,
+AI, dosah útoku. Herní uzly samy nic nekreslí – každý má `IsoVisual` (dítě s `top_level`), který ho
+vykreslí v izometrii a voláním `draw_visual(ci)` nechá objekt nakreslit se. Nový viditelný objekt =
+`IsoVisual.attach(self)` v `_ready` a metoda `draw_visual(ci: CanvasItem)` kreslící do `ci`.
+Kreslení na zem (stín, oblouk úderu) jde přes `ci.draw_set_transform_matrix(Iso.MATRIX)`, vzpřímené
+části (postava) bez transformace, s nohama v počátku.
+
 Scéna je jedna (`scenes/main.tscn`) a všechny uzly se vytvářejí v kódu. Každý skript má
 `class_name`, takže se instancuje přes `Třída.new()`. Nový soubor = nová třída v `scripts/`.
 
@@ -54,9 +61,13 @@ Scéna je jedna (`scenes/main.tscn`) a všechny uzly se vytvářejí v kódu. Ka
   (`_new_floor`), spawn nepřátel a lootu, odměny za zabití, přechod schodištěm, smrt a restart,
   `spawn_text` a `show_message`. Pořadí uzlů = pořadí kreslení: `Dungeon`, `Stairs`, `entities`,
   `Player`, `CanvasLayer` s `Hud`.
+- `scripts/iso.gd` – `Iso`: projekce svět ↔ obrazovka (`to_screen`, `to_world`, `MATRIX`), převod
+  směru vstupu (`screen_dir_to_world`), hloubka kreslení (`depth`), kreslení postavy a stínu.
+- `scripts/iso_visual.gd` – `IsoVisual`: vizuál objektu, každý snímek přepočítá pozici a `z_index`.
 - `scripts/dungeon.gd` – `Dungeon`: mřížka (`grid`, `WALL`/`FLOOR`), místnosti (`rooms`, první je
   start, poslední má schodiště), chodby, kolize zdí (sloučené řádky v jednom `StaticBody2D`),
-  kreslení podlahy a zdí, `is_wall_at`.
+  `is_wall_at`, `has_line_of_sight`. Kreslí podlahu (kosočtverce) a zdi jako bloky po diagonálách
+  (`TileLayer`, `z_index` podle `x + y`); zdi před postavou (`focus`) zprůhlední.
 - `scripts/player.gd` – `Player`: pohyb, útok v oblouku ke kurzoru, kritické zásahy, úskok,
   lektvary, zkušenosti a úrovně, signál `died`.
 - `scripts/enemy.gd` – `Enemy`: druhy `ghoul`, `spitter`, `brute` (statistiky v `setup`), AI
@@ -71,7 +82,12 @@ Scéna je jedna (`scenes/main.tscn`) a všechny uzly se vytvářejí v kódu. Ka
 Nový druh nepřítele = nová větev v `Enemy.setup` a případně v AI, ne nová třída, dokud se chování
 neliší zásadně. Nové předměty = rozšíření `Pickup.kind` a `Player.collect`.
 
-Souřadnice: Godot 2D, x doprava, y **dolů**, jednotky **pixely**; dlaždice má 32 px (`Dungeon.TILE`).
+Souřadnice světa: x a y v rovině mapy, jednotky **pixely**, dlaždice 32 px (`Dungeon.TILE`).
+Obrazovka: `Iso.to_screen` (dlaždice = kosočtverec 64 × 32). Pořadí kreslení: `z_index` =
+`Iso.depth` (součet x + y), zem −1, texty a obrys postavy za zdí 4000.
+Vstup z klávesnice a joysticku je ve směru **obrazovky** (W = nahoru), `Player` ho převádí do světa;
+myš se převádí `Iso.to_world(get_global_mouse_position())`. V herní logice nikdy nepočítej
+se souřadnicemi obrazovky.
 
 ## Fyzika a kolize
 
@@ -85,11 +101,11 @@ Souřadnice: Godot 2D, x doprava, y **dolů**, jednotky **pixely**; dlaždice m�
 
 ## Grafika a zvuk
 
-- Zatím vše kreslí `_draw()` (kruhy, polygony). Až přibudou sprity, patří do `gfx/` (PNG, pixel
+- Zatím vše kreslí kód v `draw_visual` (tvary, polygony). Až přibudou sprity, patří do `gfx/` (PNG, pixel
   art nebo kreslené – jeden styl pro celou hru), zvuky do `sounds/` (OGG).
 - Silueta hráče, nepřítele, střely a předmětu se nesmí plést – každý druh má jinou barvu i tvar.
-- `queue_redraw()` jen u uzlů, které se mění; dungeon se překresluje jen po vygenerování.
-- Rozlišení 1280×720, `stretch mode = canvas_items`, kamera se zoomem 1,4. Cíl 60 fps i na Steam Decku.
+- Podlaha se kreslí jen po vygenerování; pásy zdí jen ty blízko před postavou (průhlednost).
+- Rozlišení 1280×720, `stretch mode = canvas_items`, kamera (dítě vizuálu hráče) se zoomem 1,15. Cíl 60 fps i na Steam Decku.
 
 ## Ovládání
 

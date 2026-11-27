@@ -9,6 +9,10 @@ var player: Player
 var dungeon: Dungeon
 
 
+func _ready() -> void:
+	IsoVisual.attach(self)
+
+
 func _physics_process(delta: float) -> void:
 	position += velocity * delta
 	life -= delta
@@ -20,6 +24,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, 5.0, Color(0.85, 0.45, 0.95))
-	draw_circle(Vector2.ZERO, 2.5, Color(1, 0.9, 1))
+func draw_visual(ci: CanvasItem) -> void:
+	Iso.draw_shadow(ci, 4.0)
+	ci.draw_circle(Vector2(0, -18), 5.0, Color(0.85, 0.45, 0.95))
+	ci.draw_circle(Vector2(0, -18), 2.5, Color(1, 0.9, 1))

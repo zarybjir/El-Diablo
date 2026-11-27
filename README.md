@@ -1,6 +1,6 @@
 # El Diablo
 
-Akční RPG s pohledem shora v Godotu 4.3. Postava prochází procedurálně generovanými patry dungeonu, bojuje s nepřáteli, sbírá zlato a lektvary a získává úrovně.
+Akční RPG v izometrickém pohledu v Godotu 4.3. Postava prochází procedurálně generovanými patry dungeonu, bojuje s nepřáteli, sbírá zlato a lektvary a získává úrovně.
 
 ## Hrát v prohlížeči
 
@@ -20,7 +20,7 @@ na nejbližšího nepřítele.
 
 | Akce | Klávesa |
 | --- | --- |
-| Pohyb | WASD / šipky |
+| Pohyb (ve směru obrazovky) | WASD / šipky |
 | Útok (směrem ke kurzoru) | levé tlačítko myši |
 | Úskok | mezerník |
 | Lektvar | Q |
@@ -44,7 +44,9 @@ na nejbližšího nepřítele.
 ```
 scenes/main.tscn        hlavní scéna
 scripts/main.gd         herní smyčka, patra, spawn, loot
-scripts/dungeon.gd      generátor dungeonu a kolize zdí
+scripts/iso.gd          izometrická projekce
+scripts/iso_visual.gd   vykreslení objektu v izometrii
+scripts/dungeon.gd      generátor dungeonu, kolize a kreslení zdí
 scripts/player.gd       postava hráče
 scripts/enemy.gd        nepřátelé a jejich AI
 scripts/projectile.gd   střely

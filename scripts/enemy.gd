@@ -55,6 +55,7 @@ func _ready() -> void:
 	var shape := CollisionShape2D.new()
 	shape.shape = circle
 	add_child(shape)
+	IsoVisual.attach(self)
 	_strafe = 1.0 if randf() < 0.5 else -1.0
 
 
@@ -91,7 +92,6 @@ func _physics_process(delta: float) -> void:
 	velocity = desired + _knock
 	_knock = _knock.move_toward(Vector2.ZERO, 1400.0 * delta)
 	move_and_slide()
-	queue_redraw()
 
 
 func _shoot(dir: Vector2) -> void:
@@ -114,24 +114,45 @@ func take_damage(amount: int, dir: Vector2, crit: bool) -> void:
 	_knock = dir * (120.0 if kind == "brute" else 320.0)
 	var text := str(amount) + ("!" if crit else "")
 	var col := Color(1, 0.85, 0.2) if crit else Color(1, 1, 1)
-	get_tree().current_scene.spawn_text(global_position + Vector2(0, -radius - 8), text, col)
+	get_tree().current_scene.spawn_text(global_position, text, col, _height() + 12.0)
 	if hp <= 0:
 		died.emit(self)
 		queue_free()
 
 
-func _draw() -> void:
+func _height() -> float:
+	match kind:
+		"brute":
+			return 58.0
+		"spitter":
+			return 40.0
+	return 30.0
+
+
+func draw_visual(ci: CanvasItem) -> void:
+	Iso.draw_shadow(ci, radius)
 	var body := Color(1, 1, 1) if _flash > 0.0 else color
-	draw_circle(Vector2.ZERO, radius, body)
-	draw_arc(Vector2.ZERO, radius, 0, TAU, 24, color.darkened(0.6), 2.0)
+	var h := _height()
+	var w := radius * 1.6
+	if kind == "brute":
+		# rohy
+		for sx in [-1.0, 1.0]:
+			var base := Vector2(sx * w * 0.3, -h + 6)
+			ci.draw_colored_polygon(PackedVector2Array([base, base + Vector2(sx * 8, -4),
+				base + Vector2(sx * 12, -16)]), Color(0.9, 0.85, 0.7))
+	Iso.draw_figure(ci, w, h, body)
+	if kind == "spitter":
+		ci.draw_circle(Vector2(0, -h * 0.55), w * 0.32, Color(0.95, 0.55, 0.95))
+	if kind == "ghoul":
+		ci.draw_line(Vector2(-w * 0.5, -h * 0.5), Vector2(-w * 0.5 - 6, -h * 0.2), color.darkened(0.3), 3.0)
+		ci.draw_line(Vector2(w * 0.5, -h * 0.5), Vector2(w * 0.5 + 6, -h * 0.2), color.darkened(0.3), 3.0)
 	if player:
-		var look := (player.global_position - global_position).normalized()
-		var side := look.orthogonal() * radius * 0.35
-		var eye := look * radius * 0.45
-		draw_circle(eye + side, 2.5, Color(1, 0.9, 0.3))
-		draw_circle(eye - side, 2.5, Color(1, 0.9, 0.3))
+		var look := Iso.to_screen(player.global_position - global_position).normalized()
+		var eye := Vector2(look.x * w * 0.2, -h + w * 0.5)
+		ci.draw_circle(eye + Vector2(-w * 0.18, 0), 2.5, Color(1, 0.9, 0.3))
+		ci.draw_circle(eye + Vector2(w * 0.18, 0), 2.5, Color(1, 0.9, 0.3))
 	if hp < max_hp:
-		var w := radius * 2.0
-		var top := Vector2(-radius, -radius - 9)
-		draw_rect(Rect2(top, Vector2(w, 4)), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(top, Vector2(w * float(hp) / max_hp, 4)), Color(0.85, 0.2, 0.2))
+		var bw := maxf(w * 1.4, 26.0)
+		var top := Vector2(-bw * 0.5, -h - 12)
+		ci.draw_rect(Rect2(top, Vector2(bw, 4)), Color(0, 0, 0, 0.6))
+		ci.draw_rect(Rect2(top, Vector2(bw * float(hp) / max_hp, 4)), Color(0.85, 0.2, 0.2))

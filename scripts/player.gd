@@ -37,6 +37,7 @@ var _swing_angle := 0.0
 var _hurt_flash := 0.0
 var _invuln := 0.0
 var _last_move := Vector2.RIGHT
+var visual: IsoVisual
 
 
 func _ready() -> void:
@@ -48,6 +49,9 @@ func _ready() -> void:
 	var shape := CollisionShape2D.new()
 	shape.shape = circle
 	add_child(shape)
+	visual = IsoVisual.attach(self)
+	# Obrys postavy přes zdi, aby byla vidět i za nimi.
+	IsoVisual.attach(self, &"draw_xray", 4000, true)
 
 
 func _physics_process(delta: float) -> void:
@@ -57,11 +61,11 @@ func _physics_process(delta: float) -> void:
 	_swing_time = maxf(_swing_time - delta, 0.0)
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	_invuln = maxf(_invuln - delta, 0.0)
-	queue_redraw()
 	if dead:
 		return
 
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	# Vstup je ve směru obrazovky, pohyb probíhá ve světě.
+	var input := Iso.screen_dir_to_world(Input.get_vector("move_left", "move_right", "move_up", "move_down"))
 	if input != Vector2.ZERO:
 		_last_move = input.normalized()
 	if Input.is_action_just_pressed("dash") and dash_cooldown_left <= 0.0:
@@ -90,7 +94,7 @@ func _aim_dir() -> Vector2:
 				best_d = dist
 				best = e
 		return (best.global_position - global_position).normalized() if best else _last_move
-	var d := get_global_mouse_position() - global_position
+	var d := Iso.to_world(get_global_mouse_position()) - global_position
 	return d.normalized() if d.length() > 0.01 else Vector2.RIGHT
 
 
@@ -118,7 +122,7 @@ func take_damage(amount: int) -> void:
 	hp = maxi(hp - amount, 0)
 	_hurt_flash = 0.15
 	_invuln = 0.35
-	_main().spawn_text(global_position + Vector2(0, -24), str(amount), Color(1, 0.35, 0.35))
+	_main().spawn_text(global_position, str(amount), Color(1, 0.35, 0.35))
 	if hp <= 0:
 		dead = true
 		velocity = Vector2.ZERO
@@ -131,7 +135,7 @@ func use_potion() -> void:
 	potions -= 1
 	var heal := int(max_hp * 0.4)
 	hp = mini(hp + heal, max_hp)
-	_main().spawn_text(global_position + Vector2(0, -24), "+%d" % heal, Color(0.4, 1, 0.4))
+	_main().spawn_text(global_position, "+%d" % heal, Color(0.4, 1, 0.4))
 
 
 func can_collect(kind: String) -> bool:
@@ -142,7 +146,7 @@ func collect(kind: String, amount: int) -> void:
 	match kind:
 		"gold":
 			gold += amount
-			_main().spawn_text(global_position + Vector2(0, -24), "+%d" % amount, Color(1, 0.85, 0.3))
+			_main().spawn_text(global_position, "+%d" % amount, Color(1, 0.85, 0.3))
 		"potion":
 			potions = mini(potions + amount, MAX_POTIONS)
 
@@ -156,31 +160,64 @@ func gain_xp(amount: int) -> void:
 		max_hp += 15
 		hp = max_hp
 		damage += 4
-		_main().spawn_text(global_position + Vector2(0, -40), "Úroveň %d" % level, Color(1, 0.9, 0.4))
+		_main().spawn_text(global_position, "Úroveň %d" % level, Color(1, 0.9, 0.4), 64.0)
 
 
 func _main() -> Node:
 	return get_tree().current_scene
 
 
-func _draw() -> void:
+const BODY_W := 20.0
+const BODY_H := 38.0
+
+
+func draw_visual(ci: CanvasItem) -> void:
+	# ---------- na zemi ----------
+	ci.draw_set_transform_matrix(Iso.MATRIX)
+	ci.draw_circle(Vector2.ZERO, RADIUS, Color(0, 0, 0, 0.35))
 	if _swing_time > 0.0:
 		var pts := PackedVector2Array([Vector2.ZERO])
 		var steps := 12
 		for i in steps + 1:
 			var a := _swing_angle - ATTACK_ARC * 0.5 + ATTACK_ARC * i / steps
 			pts.append(Vector2.from_angle(a) * ATTACK_RANGE)
-		draw_colored_polygon(pts, Color(1, 0.9, 0.6, 0.35 * _swing_time / SWING_TIME))
+		ci.draw_colored_polygon(pts, Color(1, 0.9, 0.6, 0.35 * _swing_time / SWING_TIME))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
+	# ---------- postava ----------
 	var body := Color(0.35, 0.55, 0.9)
 	if dead:
 		body = Color(0.35, 0.35, 0.38)
-	elif _hurt_flash > 0.0:
+		ci.draw_set_transform_matrix(Transform2D(PI / 2, Vector2(0, -6)))
+		Iso.draw_figure(ci, BODY_W, BODY_H, body)
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
+	if _hurt_flash > 0.0:
 		body = Color(1, 0.4, 0.4)
 	elif _dash_timer > 0.0:
 		body = body.lightened(0.4)
-	draw_circle(Vector2.ZERO, RADIUS, body)
-	draw_arc(Vector2.ZERO, RADIUS, 0, TAU, 24, Color(0.1, 0.15, 0.3), 2.0)
-	if not dead:
-		var aim := _aim_dir()
-		draw_line(aim * 4.0, aim * (RADIUS + 12.0), Color(0.85, 0.85, 0.9), 4.0)
+	var aim := Iso.to_screen(_aim_dir()).normalized()
+	var hand := Vector2(aim.x * 8.0, -BODY_H * 0.5)
+	var blade_back := aim.y < 0.0  # meč míří od kamery → kreslí se za tělem
+	if blade_back:
+		_draw_blade(ci, hand, aim)
+	Iso.draw_figure(ci, BODY_W, BODY_H, body)
+	ci.draw_circle(Vector2(0, -BODY_H + 8), 6.5, Color(0.93, 0.8, 0.68))
+	if not blade_back:
+		_draw_blade(ci, hand, aim)
+
+
+func _draw_blade(ci: CanvasItem, hand: Vector2, aim: Vector2) -> void:
+	ci.draw_line(hand, hand + aim * 28.0, Color(0.85, 0.87, 0.92), 3.5)
+	ci.draw_line(hand - aim.orthogonal() * 5.0, hand + aim.orthogonal() * 5.0, Color(0.55, 0.45, 0.3), 3.0)
+
+
+func draw_xray(ci: CanvasItem) -> void:
+	if dead:
+		return
+	var c := Color(0.6, 0.8, 1.0, 0.35)
+	var r := BODY_W * 0.5
+	ci.draw_arc(Vector2(0, -BODY_H + r), r, PI, TAU, 12, c, 2.0)
+	ci.draw_arc(Vector2(0, -r), r, 0, PI, 12, c, 2.0)
+	ci.draw_line(Vector2(-r, -BODY_H + r), Vector2(-r, -r), c, 2.0)
+	ci.draw_line(Vector2(r, -BODY_H + r), Vector2(r, -r), c, 2.0)

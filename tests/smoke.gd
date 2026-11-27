@@ -29,6 +29,13 @@ func _initialize() -> void:
 		await physics_frame
 	_check(p.hp == p.max_hp, "nepřátelé nenapadnou stojící postavu na startu přes zeď")
 
+	# ---------- izometrie ----------
+	var w := Vector2(123.0, -45.0)
+	_check(Iso.to_world(Iso.to_screen(w)).distance_to(w) < 0.01, "převod svět ↔ obrazovka je vratný")
+	_check(Iso.screen_dir_to_world(Vector2.UP).is_equal_approx(Vector2(-1, -1).normalized()),
+		"W (nahoru na obrazovce) vede ve světě na severozápad")
+	_check(Iso.depth(Vector2(0, 64)) > Iso.depth(Vector2(0, 0)), "bližší objekt se kreslí později")
+
 	# ---------- poškození ----------
 	var e: Enemy = get_nodes_in_group("enemies")[0]
 	var hp0 := e.hp

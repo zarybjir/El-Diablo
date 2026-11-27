@@ -11,6 +11,8 @@ var height := 42
 var grid := PackedByteArray()
 var rooms: Array[Rect2i] = []
 var _body: StaticBody2D
+## Postava, kolem které se zdi před ní zprůhlední.
+var focus: Node2D
 
 
 func generate(rng: RandomNumberGenerator, depth: int) -> void:
@@ -43,7 +45,7 @@ func generate(rng: RandomNumberGenerator, depth: int) -> void:
 		rooms.append(room)
 
 	_build_collision()
-	queue_redraw()
+	_build_visuals()
 
 
 func room_center(room: Rect2i) -> Vector2:
@@ -135,13 +137,101 @@ func _build_collision() -> void:
 			_body.add_child(cs)
 
 
-func _draw() -> void:
+# ---------- izometrické vykreslení ----------
+
+const WALL_HEIGHT := 40.0
+const SEE_THROUGH_RADIUS := 110.0
+
+
+func _build_visuals() -> void:
+	for c in get_children():
+		if c != _body:
+			c.queue_free()
+	var floor_layer := TileLayer.new()
+	floor_layer.dungeon = self
+	floor_layer.z_index = -1
+	add_child(floor_layer)
+	# Zdi po diagonálách (x + y), aby se správně překrývaly s postavami.
+	var strips := {}
 	for y in height:
 		for x in width:
-			var r := Rect2(x * TILE, y * TILE, TILE, TILE)
-			if _is_floor(x, y):
-				var c := Color(0.22, 0.19, 0.17) if (x + y) % 2 == 0 else Color(0.2, 0.17, 0.155)
-				draw_rect(r, c)
-			elif _is_edge_wall(x, y):
-				draw_rect(r, Color(0.36, 0.3, 0.27))
-				draw_rect(Rect2(r.position + Vector2(0, TILE - 6), Vector2(TILE, 6)), Color(0.25, 0.2, 0.18))
+			if _is_edge_wall(x, y):
+				if not strips.has(x + y):
+					strips[x + y] = []
+				strips[x + y].append(Vector2i(x, y))
+	for d in strips:
+		var strip := TileLayer.new()
+		strip.dungeon = self
+		strip.walls = strips[d]
+		strip.diagonal = d
+		strip.z_index = (d + 1) * Iso.Z_PER_TILE
+		add_child(strip)
+
+
+func _draw_floor(ci: CanvasItem) -> void:
+	for y in height:
+		for x in width:
+			if not _is_floor(x, y):
+				continue
+			var c := Color(0.24, 0.205, 0.18) if (x + y) % 2 == 0 else Color(0.215, 0.185, 0.165)
+			ci.draw_colored_polygon(_diamond(x, y, 0.0), c)
+
+
+## Zeď před postavou a blízko ní se kreslí poloprůhledně.
+func _wall_alpha(t: Vector2i) -> float:
+	if focus == null:
+		return 1.0
+	var f := focus.global_position / TILE
+	if t.x + t.y + 1 <= f.x + f.y:
+		return 1.0
+	var center := Iso.to_screen((Vector2(t) + Vector2(0.5, 0.5)) * TILE) + Vector2(0, -WALL_HEIGHT * 0.5)
+	var body := Iso.to_screen(focus.global_position) + Vector2(0, -20)
+	return 0.3 if center.distance_to(body) < SEE_THROUGH_RADIUS else 1.0
+
+
+func _draw_wall(ci: CanvasItem, t: Vector2i) -> void:
+	var a := _wall_alpha(t)
+	var up := Vector2(0, -WALL_HEIGHT)
+	var e := Iso.to_screen(Vector2(t.x + 1, t.y) * TILE)
+	var s := Iso.to_screen(Vector2(t.x + 1, t.y + 1) * TILE)
+	var w := Iso.to_screen(Vector2(t.x, t.y + 1) * TILE)
+	ci.draw_colored_polygon(PackedVector2Array([w, s, s + up, w + up]), Color(0.3, 0.25, 0.22, a))
+	ci.draw_colored_polygon(PackedVector2Array([s, e, e + up, s + up]), Color(0.22, 0.18, 0.16, a))
+	var top := _diamond(t.x, t.y, WALL_HEIGHT)
+	ci.draw_colored_polygon(top, Color(0.42, 0.36, 0.32, a))
+	top.append(top[0])
+	ci.draw_polyline(top, Color(0.5, 0.44, 0.39, a), 1.0)
+
+
+func _diamond(x: int, y: int, h: float) -> PackedVector2Array:
+	var up := Vector2(0, -h)
+	return PackedVector2Array([
+		Iso.to_screen(Vector2(x, y) * TILE) + up,
+		Iso.to_screen(Vector2(x + 1, y) * TILE) + up,
+		Iso.to_screen(Vector2(x + 1, y + 1) * TILE) + up,
+		Iso.to_screen(Vector2(x, y + 1) * TILE) + up,
+	])
+
+
+class TileLayer extends Node2D:
+	var dungeon: Dungeon
+	var walls: Array = []  # prázdné = podlaha
+	var diagonal := 0
+	var _near := false
+
+	func _process(_delta: float) -> void:
+		if walls.is_empty() or dungeon.focus == null:
+			return
+		var f := dungeon.focus.global_position / Dungeon.TILE
+		var ahead := diagonal + 1 - (f.x + f.y)
+		var near := ahead > 0.0 and ahead < 9.0
+		if near or _near:
+			queue_redraw()
+		_near = near
+
+	func _draw() -> void:
+		if walls.is_empty():
+			dungeon._draw_floor(self)
+		else:
+			for t in walls:
+				dungeon._draw_wall(self, t)

@@ -1,6 +1,8 @@
 extends Node2D
 ## Hlavní smyčka hry: generování pater, spawn nepřátel, loot a přechod na další patro.
 
+const START_SAFE_RADIUS := 360.0
+
 var rng := RandomNumberGenerator.new()
 var depth := 1
 var enemies_left := 0
@@ -34,10 +36,10 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	add_child(player)
 	camera = Camera2D.new()
-	camera.zoom = Vector2(1.4, 1.4)
+	camera.zoom = Vector2(1.15, 1.15)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
-	player.add_child(camera)
+	player.visual.add_child(camera)
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -50,6 +52,7 @@ func _ready() -> void:
 	touch.player = player
 	layer.add_child(touch)
 
+	dungeon.focus = player
 	_new_floor()
 
 
@@ -71,6 +74,7 @@ func _new_floor() -> void:
 	dungeon.generate(rng, depth)
 
 	player.global_position = dungeon.room_center(dungeon.rooms[0])
+	player.visual.sync()
 	camera.reset_smoothing()
 
 	var last: Rect2i = dungeon.rooms[dungeon.rooms.size() - 1]
@@ -82,12 +86,25 @@ func _new_floor() -> void:
 		var count := rng.randi_range(2, 3 + int(depth / 2.0))
 		for j in count:
 			var kind := "spitter" if rng.randf() < 0.2 + depth * 0.03 else "ghoul"
-			_spawn_enemy(kind, dungeon.random_point_in_room(room, rng))
+			var pos := _safe_spawn_point(room)
+			if pos != Vector2.INF:
+				_spawn_enemy(kind, pos)
 	_spawn_enemy("brute", dungeon.room_center(last) + Vector2(0, -48))
 	if depth % 3 == 0:
 		_spawn_enemy("brute", dungeon.room_center(last) + Vector2(0, 48))
 
 	show_message("Patro %d" % depth, 2.0)
+
+
+## Bod v místnosti, odkud nepřítel nevidí na start (hráč má na začátku chvíli klid).
+func _safe_spawn_point(room: Rect2i) -> Vector2:
+	var start := player.global_position
+	for attempt in 8:
+		var pos := dungeon.random_point_in_room(room, rng)
+		var too_close := pos.distance_to(start) < START_SAFE_RADIUS
+		if not too_close and not (pos.distance_to(start) < 520.0 and dungeon.has_line_of_sight(pos, start)):
+			return pos
+	return Vector2.INF
 
 
 func _spawn_enemy(kind: String, pos: Vector2) -> void:
@@ -129,11 +146,13 @@ func _on_player_died() -> void:
 	show_message("Postava padla na patře %d (poraženo nepřátel: %d). Nová hra: R nebo klepnutí" % [depth, kills], 1e9)
 
 
-func spawn_text(pos: Vector2, text: String, color: Color) -> void:
+## Text nad místem ve světě; `lift` = výška nad zemí v pixelech obrazovky.
+func spawn_text(pos: Vector2, text: String, color: Color, lift := 48.0) -> void:
 	var t := FloatingText.new()
 	t.text = text
 	t.color = color
-	t.position = pos
+	t.z_index = 4000
+	t.position = Iso.to_screen(pos) + Vector2(0, -lift)
 	entities.add_child.call_deferred(t)
 
 
