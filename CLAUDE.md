@@ -44,6 +44,10 @@ Texty ve hře jsou česky, v neutrálním tónu (bez vykřičníků, žertů a o
    v `Enemy.setup`, škálování pater v `main.gd` / `dungeon.gd`. Až jich přibude, přesuň je do
    `scripts/data.gd` – úprava obtížnosti nemá vyžadovat zásah do logiky.
 7. Když zadání jde udělat jednodušeji, než bylo popsáno, řekni to dřív, než začneš psát.
+8. **Pomocné agenty (levnější modely) jen na úzké, samostatné úkoly**, které jde ověřit testem
+   nebo náhledem a nezasahují do souborů, na kterých se zrovna pracuje: např. sada nepřátel podle
+   hotové šablony, zvuky, kontrola výkonu, nezávislá revize změn. Návrh, propojování systémů
+   a hledání chyb zůstává v hlavním vlákně. Výsledek agenta vždy projdi a otestuj.
 
 ## Struktura
 
