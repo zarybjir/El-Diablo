@@ -1,0 +1,120 @@
+# El Diablo – pokyny pro Claude
+
+Akční RPG s pohledem shora ve 2D (Godot 4.3, GDScript). Postava prochází procedurálně generovanými
+patry dungeonu, bojuje, sbírá loot a získává úrovně. Bez externích pluginů a bez .NET.
+Cíl: PC (Windows, Linux) a Steam Deck – ovládání myší s klávesnicí i gamepadem.
+
+Hra je vlastní dílo v žánru „akční RPG / dungeon crawler“. Mechaniky žánru jsou v pořádku, ale
+**nepřebírej nic konkrétního z existujících her** – názvy, postavy, příběh, svět, vzhled rozhraní,
+zvuky, hudbu ani předměty. Všechno je původní.
+
+## Co má hra splnit (proč je žánr zábavný)
+
+Každou změnu poměřuj těmito body. Když je funkce nepodporuje, nejspíš do hry nepatří.
+
+1. **Souboj je příjemný sám o sobě.** Útok reaguje okamžitě, zásah je vidět i cítit (záblesk,
+   odhození, číslo poškození, otřes kamery u silných ran). Bez toho nezachrání hru žádný loot.
+2. **Krátká smyčka „boj → odměna“.** Každých pár vteřin něco padne nebo přibude. Patro trvá
+   3–6 minut, takže jedna hra je možná i na chvilku.
+3. **Čitelné nebezpečí.** Nepřítel dá před silným útokem znamení (nápřah, barva, zvuk). Hráč, který
+   dává pozor, se dokáže vyhnout – zásah má být jeho chyba, ne náhoda.
+4. **Úskok je hlavní obrana.** Krátká nezranitelnost a odpočet; vyplatí se ho načasovat.
+5. **Každý druh nepřítele mění hraní.** Liší se chováním, ne jen čísly (útočník na blízko, střelec,
+   odolný kolos). Nový druh má hráče přinutit hrát jinak.
+6. **Rozhodování při postupu.** Úroveň, předměty a později dovednosti nabízejí volbu, ne jen
+   automatické zvýšení čísel. Dvě postavy na stejném patře mohou hrát odlišně.
+7. **Riziko a odměna.** Hlouběji = silnější nepřátelé, ale lepší loot. Hráč si sám volí, kdy
+   riskovat (např. lektvary jsou omezené).
+8. **Rozmanitost pater.** Náhodné rozložení, ale s pravidly: start daleko od schodiště, žádné
+   nedosažitelné místnosti, postupně nové prvky (pasti, truhly, elitní nepřátelé).
+9. **Pozvolná křivka.** Nový druh nepřítele nebo mechaniky se objeví nejdřív samostatně a v malém
+   počtu, teprve další patra prvky kombinují.
+
+Texty ve hře jsou česky, v neutrálním tónu (bez vykřičníků, žertů a oslovování hráče).
+
+## Jak pracovat (šetři kód i tokeny)
+
+1. **Než něco napíšeš, najdi, jestli to už neexistuje.** Grepni název nebo podobnou funkci.
+2. **Nejmenší změna, která funguje.** Žádné refaktory, přejmenovávání ani „úklid“, o které nikdo
+   nežádal. Nepřidávej abstrakce pro jedno použití.
+3. **Žádné pluginy, addony ani C#.** Projekt musí jít otevřít v čistém Godotu 4.3.
+4. **Nečti celé velké soubory.** Grepni název funkce a čti jen okolí (Read s offset/limit).
+5. **Nikdy nečti** `.godot/` (cache editoru), `gfx/`, `sounds/` ani soubory `*.import`.
+6. **Čísla laď na jednom místě.** Statistiky nepřátel jsou v `Enemy.setup`, postavy v konstantách
+   `Player`, škálování pater v `main.gd` / `dungeon.gd`. Až jich přibude, přesuň je do
+   `scripts/data.gd` – úprava obtížnosti nemá vyžadovat zásah do logiky.
+7. Když zadání jde udělat jednodušeji, než bylo popsáno, řekni to dřív, než začneš psát.
+
+## Struktura
+
+Scéna je jedna (`scenes/main.tscn`) a všechny uzly se vytvářejí v kódu. Každý skript má
+`class_name`, takže se instancuje přes `Třída.new()`. Nový soubor = nová třída v `scripts/`.
+
+- `scripts/main.gd` – herní smyčka: mapování vstupu (`_setup_input`), generování patra
+  (`_new_floor`), spawn nepřátel a lootu, odměny za zabití, přechod schodištěm, smrt a restart,
+  `spawn_text` a `show_message`. Pořadí uzlů = pořadí kreslení: `Dungeon`, `Stairs`, `entities`,
+  `Player`, `CanvasLayer` s `Hud`.
+- `scripts/dungeon.gd` – `Dungeon`: mřížka (`grid`, `WALL`/`FLOOR`), místnosti (`rooms`, první je
+  start, poslední má schodiště), chodby, kolize zdí (sloučené řádky v jednom `StaticBody2D`),
+  kreslení podlahy a zdí, `is_wall_at`.
+- `scripts/player.gd` – `Player`: pohyb, útok v oblouku ke kurzoru, kritické zásahy, úskok,
+  lektvary, zkušenosti a úrovně, signál `died`.
+- `scripts/enemy.gd` – `Enemy`: druhy `ghoul`, `spitter`, `brute` (statistiky v `setup`), AI
+  (aggro, přiblížení / odstup / úkrok), útok, odhození, signál `died`.
+- `scripts/projectile.gd` – `Projectile`: střela nepřítele, kontrola zdi a zásahu hráče.
+- `scripts/pickup.gd` – `Pickup`: zlato a lektvar, přitahování k hráči.
+- `scripts/stairs.gd` – `Stairs`; `scripts/hud.gd` – `Hud`; `scripts/floating_text.gd` – `FloatingText`.
+- `tests/smoke.gd` – automatický test herní smyčky.
+
+Nový druh nepřítele = nová větev v `Enemy.setup` a případně v AI, ne nová třída, dokud se chování
+neliší zásadně. Nové předměty = rozšíření `Pickup.kind` a `Player.collect`.
+
+Souřadnice: Godot 2D, x doprava, y **dolů**, jednotky **pixely**; dlaždice má 32 px (`Dungeon.TILE`).
+
+## Fyzika a kolize
+
+- Pohyb postav přes `CharacterBody2D.move_and_slide()` v `_physics_process`. Nepiš vlastní kolize.
+- Vrstvy: **1** zdi, **2** hráč, **4** nepřátelé. Hráč maskuje 1 | 4, nepřítel 1 | 2 | 4.
+  Střely a předměty nejsou fyzikální tělesa – kontrolují vzdálenost a `Dungeon.is_wall_at`.
+- Zásahy na blízko se počítají vzdáleností a úhlem v `Player._attack`, ne fyzikálními oblastmi.
+- Nezranitelnost (`_invuln`) po zásahu a při úskoku – nový zdroj poškození ji musí respektovat
+  (volej `take_damage`, neubírej `hp` napřímo).
+- Uzly přidávané během fyzikálního kroku (loot, texty) přidávej přes `add_child.call_deferred`.
+
+## Grafika a zvuk
+
+- Zatím vše kreslí `_draw()` (kruhy, polygony). Až přibudou sprity, patří do `gfx/` (PNG, pixel
+  art nebo kreslené – jeden styl pro celou hru), zvuky do `sounds/` (OGG).
+- Silueta hráče, nepřítele, střely a předmětu se nesmí plést – každý druh má jinou barvu i tvar.
+- `queue_redraw()` jen u uzlů, které se mění; dungeon se překresluje jen po vygenerování.
+- Rozlišení 1280×720, `stretch mode = canvas_items`, kamera se zoomem 1,4. Cíl 60 fps i na Steam Decku.
+
+## Ovládání
+
+- Akce se mapují v `main.gd` (`_setup_input`): `move_*`, `attack`, `dash`, `potion`, `restart`.
+  Herní kód čte jen akce, nikdy přímo klávesy – nový vstup (gamepad) = jen další událost v mapě.
+- Myš a klávesnice: WASD/šipky, levé tlačítko útok ke kurzoru, mezerník úskok, Q lektvar, R restart.
+- Gamepad (zatím chybí): levá páčka pohyb, pravá páčka míření (bez páčky se útočí ve směru pohybu),
+  RT útok, A úskok, X lektvar, Start restart.
+
+## Ukládání
+
+Zatím se neukládá nic. Až přibude, použij `user://el-diablo.json` (`FileAccess` + `JSON`).
+Při změně formátu doplň chybějící pole výchozí hodnotou, ať se starší uložená hra načte.
+
+## Spuštění a ověření
+
+- Editor: Godot 4.3 → Import → `project.godot` → F5.
+- Bez okna (cloud): `godot --headless --path .` spustí hru; poprvé spusť
+  `godot --headless --editor --quit --path .`, aby se vytvořila cache tříd (`class_name`).
+- **Po každé změně spusť `godot --headless --path . -s res://tests/smoke.gd`** (pár vteřin).
+  Prochází patro, poškození, vyčištění, loot, úrovně, schodiště, lektvar a smrt; končí `OK`
+  a návratovým kódem 0. Chyby skriptů se vypisují jako `SCRIPT ERROR` – výstup vždy zkontroluj.
+- **Když opravíš chybu nebo přidáš mechaniku, přidej k ní kontrolu** do `tests/smoke.gd`.
+
+## Styl
+
+- Texty ve hře, komentáře v kódu, README i commity česky.
+- GDScript s typy (`var x := …`, `-> void`), odsazení tabulátorem, krátké funkce.
+  Sekce v delších souborech odděluj `# ---------- název ----------`.
+- Když přibude nebo se změní funkce viditelná pro hráče, uprav i `README.md`.
