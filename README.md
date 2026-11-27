@@ -1,0 +1,49 @@
+# El Diablo
+
+Akční RPG s pohledem shora v Godotu 4.3. Postava prochází procedurálně generovanými patry dungeonu, bojuje s nepřáteli, sbírá zlato a lektvary a získává úrovně.
+
+## Spuštění
+
+1. Nainstaluj [Godot 4.3](https://godotengine.org/download) (stačí standardní verze, ne .NET).
+2. V Godotu zvol **Import** a vyber soubor `project.godot`.
+3. Spusť klávesou **F5**.
+
+## Ovládání
+
+| Akce | Klávesa |
+| --- | --- |
+| Pohyb | WASD / šipky |
+| Útok (směrem ke kurzoru) | levé tlačítko myši |
+| Úskok | mezerník |
+| Lektvar | Q |
+| Nová hra po smrti | R |
+
+## Herní smyčka
+
+- Každé patro je nový dungeon z místností a chodeb.
+- Po poražení všech nepřátel se otevře schodiště v poslední místnosti.
+- Každé další patro je větší a nepřátelé jsou silnější.
+- Zkušenosti zvyšují úroveň: víc zdraví, víc poškození, plné vyléčení.
+
+## Nepřátelé
+
+- **Ghúl**: útočí na blízko.
+- **Plivač**: drží si odstup a střílí.
+- **Kolos**: pomalý a odolný, hlídá schodiště.
+
+## Struktura
+
+```
+scenes/main.tscn        hlavní scéna
+scripts/main.gd         herní smyčka, patra, spawn, loot
+scripts/dungeon.gd      generátor dungeonu a kolize zdí
+scripts/player.gd       postava hráče
+scripts/enemy.gd        nepřátelé a jejich AI
+scripts/projectile.gd   střely
+scripts/pickup.gd       předměty na zemi
+scripts/stairs.gd       schodiště
+scripts/hud.gd          rozhraní
+scripts/floating_text.gd  čísla poškození a zprávy
+```
+
+Grafika je zatím kreslená kódem (`_draw`), takže projekt nepotřebuje žádné assety.
