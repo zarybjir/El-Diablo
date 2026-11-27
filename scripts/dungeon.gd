@@ -63,6 +63,14 @@ func is_wall_at(world_pos: Vector2) -> bool:
 	return not _is_floor(x, y)
 
 
+func has_line_of_sight(a: Vector2, b: Vector2) -> bool:
+	var steps := ceili(a.distance_to(b) / (TILE * 0.5))
+	for i in range(1, steps):
+		if is_wall_at(a.lerp(b, float(i) / steps)):
+			return false
+	return true
+
+
 func _center_tile(room: Rect2i) -> Vector2i:
 	return room.position + room.size / 2
 

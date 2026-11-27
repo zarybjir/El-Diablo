@@ -63,6 +63,8 @@ Scéna je jedna (`scenes/main.tscn`) a všechny uzly se vytvářejí v kódu. Ka
   (aggro, přiblížení / odstup / úkrok), útok, odhození, signál `died`.
 - `scripts/projectile.gd` – `Projectile`: střela nepřítele, kontrola zdi a zásahu hráče.
 - `scripts/pickup.gd` – `Pickup`: zlato a lektvar, přitahování k hráči.
+- `scripts/touch_controls.gd` – `TouchControls`: joystick a tlačítka na dotykové obrazovce, převádí
+  dotyky na stejné akce jako klávesnice; při dotyku zapne `Player.auto_aim`.
 - `scripts/stairs.gd` – `Stairs`; `scripts/hud.gd` – `Hud`; `scripts/floating_text.gd` – `FloatingText`.
 - `tests/smoke.gd` – automatický test herní smyčky.
 
@@ -94,6 +96,8 @@ Souřadnice: Godot 2D, x doprava, y **dolů**, jednotky **pixely**; dlaždice m�
 - Akce se mapují v `main.gd` (`_setup_input`): `move_*`, `attack`, `dash`, `potion`, `restart`.
   Herní kód čte jen akce, nikdy přímo klávesy – nový vstup (gamepad) = jen další událost v mapě.
 - Myš a klávesnice: WASD/šipky, levé tlačítko útok ke kurzoru, mezerník úskok, Q lektvar, R restart.
+- Dotyk: joystick v levé polovině obrazovky, vpravo Útok, Úskok, Lektvar; klepnutí po smrti = nová
+  hra. Emulace myši z dotyku je vypnutá (jinak by každý dotyk útočil).
 - Gamepad (zatím chybí): levá páčka pohyb, pravá páčka míření (bez páčky se útočí ve směru pohybu),
   RT útok, A úskok, X lektvar, Start restart.
 
@@ -111,6 +115,15 @@ Při změně formátu doplň chybějící pole výchozí hodnotou, ať se starš
   Prochází patro, poškození, vyčištění, loot, úrovně, schodiště, lektvar a smrt; končí `OK`
   a návratovým kódem 0. Chyby skriptů se vypisují jako `SCRIPT ERROR` – výstup vždy zkontroluj.
 - **Když opravíš chybu nebo přidáš mechaniku, přidej k ní kontrolu** do `tests/smoke.gd`.
+
+## Webové demo
+
+- Export „Web“ v `export_presets.cfg`, bez vláken (`variant/thread_support=false`), takže běží na
+  GitHub Pages i na mobilech bez zvláštních hlaviček.
+- `.github/workflows/web.yml` po pushi do `main` spustí test, vyexportuje hru a nasadí ji do větve
+  `gh-pages` → https://zarybjir.github.io/El-Diablo/. Větev `gh-pages` se přepisuje, ručně do ní necommituj.
+- Lokálně: `godot --headless --path . --export-release "Web" build/web/index.html`, pak
+  `python3 -m http.server -d build/web` (potřebuje webovou šablonu Godotu 4.3).
 
 ## Styl
 

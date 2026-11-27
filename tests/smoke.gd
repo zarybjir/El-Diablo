@@ -18,6 +18,16 @@ func _initialize() -> void:
 	_check(not m.dungeon.is_wall_at(p.global_position), "postava stojí na podlaze")
 	_check(m.enemies_left > 0, "na patře jsou nepřátelé")
 	_check(not m.stairs.active, "schodiště je na začátku zavřené")
+	var d: Dungeon = m.dungeon
+	var r0: Rect2i = d.rooms[0]
+	var inside := d.room_center(r0)
+	_check(d.has_line_of_sight(inside, inside + Vector2(Dungeon.TILE, 0)), "v místnosti je vidět")
+	_check(not d.has_line_of_sight(Vector2(-40, -40), inside), "přes zeď vidět není")
+
+	# ---------- klid na startu ----------
+	for i in 180:
+		await physics_frame
+	_check(p.hp == p.max_hp, "nepřátelé nenapadnou stojící postavu na startu přes zeď")
 
 	# ---------- poškození ----------
 	var e: Enemy = get_nodes_in_group("enemies")[0]

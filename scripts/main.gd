@@ -13,6 +13,7 @@ var entities: Node2D
 var player: Player
 var camera: Camera2D
 var hud: Hud
+var touch: TouchControls
 
 var _message_time := 0.0
 var _message_duration := 1.0
@@ -44,6 +45,10 @@ func _ready() -> void:
 	hud.main = self
 	hud.player = player
 	layer.add_child(hud)
+	touch = TouchControls.new()
+	touch.main = self
+	touch.player = player
+	layer.add_child(touch)
 
 	_new_floor()
 
@@ -121,7 +126,7 @@ func _on_enemy_died(e: Enemy) -> void:
 
 
 func _on_player_died() -> void:
-	show_message("Postava padla na patře %d (poraženo nepřátel: %d). R = nová hra" % [depth, kills], 1e9)
+	show_message("Postava padla na patře %d (poraženo nepřátel: %d). Nová hra: R nebo klepnutí" % [depth, kills], 1e9)
 
 
 func spawn_text(pos: Vector2, text: String, color: Color) -> void:

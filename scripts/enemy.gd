@@ -66,7 +66,8 @@ func _physics_process(delta: float) -> void:
 	if player and not player.dead:
 		var to := player.global_position - global_position
 		var dist := to.length()
-		if not _aggro and dist < aggro_range:
+		if not _aggro and dist < aggro_range \
+				and (dungeon == null or dungeon.has_line_of_sight(global_position, player.global_position)):
 			_aggro = true
 		if _aggro:
 			var dir := to / maxf(dist, 0.001)

@@ -38,9 +38,14 @@ func _draw() -> void:
 	draw_string(font, Vector2(vs.x - 260, 58), "Zbývající nepřátelé: %d" % main.enemies_left,
 		HORIZONTAL_ALIGNMENT_RIGHT, 240, 16, white)
 
-	draw_string(font, Vector2(0, vs.y - 16),
-		"WASD pohyb · levé tlačítko myši útok · mezerník úskok · Q lektvar",
-		HORIZONTAL_ALIGNMENT_CENTER, vs.x, 14, Color(white, 0.6))
+	if not main.touch.active:
+		draw_string(font, Vector2(0, vs.y - 16),
+			"WASD pohyb · levé tlačítko myši útok · mezerník úskok · Q lektvar",
+			HORIZONTAL_ALIGNMENT_CENTER, vs.x, 14, Color(white, 0.6))
+
+	if vs.y > vs.x:
+		draw_string(font, Vector2(0, vs.y * 0.5), "Hra je určená na šířku – otoč zařízení",
+			HORIZONTAL_ALIGNMENT_CENTER, vs.x, 32, Color(1, 0.9, 0.6))
 
 	if main.message_alpha() > 0.0:
 		draw_string(font, Vector2(0, vs.y * 0.3), main.message,

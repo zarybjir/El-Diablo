@@ -2,7 +2,15 @@
 
 Akční RPG s pohledem shora v Godotu 4.3. Postava prochází procedurálně generovanými patry dungeonu, bojuje s nepřáteli, sbírá zlato a lektvary a získává úrovně.
 
-## Spuštění
+## Hrát v prohlížeči
+
+Webové demo (PC i mobil, na šířku): https://zarybjir.github.io/El-Diablo/
+
+Po každém pushi do `main` ho GitHub Actions (`.github/workflows/web.yml`) otestuje, vyexportuje
+a nasadí do větve `gh-pages`. Na mobilu se ovládá joystickem vlevo a tlačítky vpravo; útok míří
+na nejbližšího nepřítele.
+
+## Spuštění v Godotu
 
 1. Nainstaluj [Godot 4.3](https://godotengine.org/download) (stačí standardní verze, ne .NET).
 2. V Godotu zvol **Import** a vyber soubor `project.godot`.
@@ -16,7 +24,7 @@ Akční RPG s pohledem shora v Godotu 4.3. Postava prochází procedurálně gen
 | Útok (směrem ke kurzoru) | levé tlačítko myši |
 | Úskok | mezerník |
 | Lektvar | Q |
-| Nová hra po smrti | R |
+| Nová hra po smrti | R / klepnutí |
 
 ## Herní smyčka
 

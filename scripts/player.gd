@@ -25,6 +25,8 @@ var xp_to_next := 50
 var gold := 0
 var potions := 2
 var dead := false
+## Při dotykovém ovládání se míří na nejbližšího nepřítele, jinak ve směru pohybu.
+var auto_aim := false
 
 var dash_cooldown_left := 0.0
 var _attack_timer := 0.0
@@ -34,6 +36,7 @@ var _swing_time := 0.0
 var _swing_angle := 0.0
 var _hurt_flash := 0.0
 var _invuln := 0.0
+var _last_move := Vector2.RIGHT
 
 
 func _ready() -> void:
@@ -59,6 +62,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if input != Vector2.ZERO:
+		_last_move = input.normalized()
 	if Input.is_action_just_pressed("dash") and dash_cooldown_left <= 0.0:
 		_dash_dir = input if input != Vector2.ZERO else _aim_dir()
 		_dash_timer = DASH_TIME
@@ -76,6 +81,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _aim_dir() -> Vector2:
+	if auto_aim:
+		var best: Node2D = null
+		var best_d := 220.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var dist := global_position.distance_to(e.global_position)
+			if dist < best_d:
+				best_d = dist
+				best = e
+		return (best.global_position - global_position).normalized() if best else _last_move
 	var d := get_global_mouse_position() - global_position
 	return d.normalized() if d.length() > 0.01 else Vector2.RIGHT
 
@@ -168,5 +182,5 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, RADIUS, body)
 	draw_arc(Vector2.ZERO, RADIUS, 0, TAU, 24, Color(0.1, 0.15, 0.3), 2.0)
 	if not dead:
-		var aim := get_local_mouse_position().normalized()
+		var aim := _aim_dir()
 		draw_line(aim * 4.0, aim * (RADIUS + 12.0), Color(0.85, 0.85, 0.9), 4.0)
